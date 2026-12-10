@@ -61,6 +61,7 @@ node create-tenant.mjs "Owner Name" "owner@cafe.com" "Password123!" "Business Na
 - **Auth & tenancy** — tenants are provisioned by the operator via `create-tenant.mjs` (account + business + OWNER membership + 14-day trial); JWT access token (15m) with silent refresh; every query is scoped by `tenantId` from the token (never trusted from the client).
 - **POS** (`/pos`) — order panel with item cards, table selection via floor-plan modal (free / open tabs with elapsed time), takeaway, product customization popup (option groups like Hot/Cold, Milk, Add-ons with extra prices), discount, live total. Stock is deducted automatically per product recipe.
 - **Table service** — open a tab per table, add items over time (lines merge by product + options), settle with discount, cancel with stock restore.
+- **Payments** — cash calculator (enter cash received, system shows the change to return) on takeaway checkout and table settle; "pays later" settles an order as unpaid with the customer's name, and the **Payments due** page (`/payments`) tracks who still owes money — record the payment (with change) when the customer brings it. Unpaid orders don't count as sales on the dashboard.
 - **Receipts** (`/receipt/[id]`) — 80mm thermal receipt layout with print button, open-tab banner, options text per line.
 - **Orders** (`/orders`) — history with date filter, detail view with option chips, refund (restores stock).
 - **Products** (`/products`) — categories, products with cost/price/photo/availability, recipe editor (links products to inventory items), option-groups manager.
@@ -78,7 +79,7 @@ All routes under `http://localhost:4000/api`:
 - `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me` (no public registration — use `create-tenant.mjs`)
 - `GET|PATCH /tenants/me`, `GET|POST /tenants/me/subscription`, `GET|POST /tenants/me/employees`, `PATCH|DELETE /tenants/me/employees/:userId`
 - `GET|POST /catalog/categories`, `PATCH|DELETE /catalog/categories/:id`, `GET|POST /catalog/products`, `PATCH|DELETE /catalog/products/:id`, `POST /catalog/products/:id/recipe`, `POST /catalog/products/:id/option-groups`, `DELETE /catalog/option-groups/:id`
-- `POST|GET /orders`, `GET /orders/open-tables`, `GET /orders/:id`, `POST /orders/:id/items`, `POST /orders/:id/settle`, `POST /orders/:id/cancel`, `POST /orders/:id/refund`
+- `POST|GET /orders`, `GET /orders/open-tables`, `GET /orders/unpaid`, `GET /orders/:id`, `POST /orders/:id/items`, `POST /orders/:id/settle`, `POST /orders/:id/pay`, `POST /orders/:id/cancel`, `POST /orders/:id/refund`
 - `GET|POST /inventory`, `PATCH|DELETE /inventory/:id`, `POST /inventory/:id/movements`, `GET /inventory/movements`
 - `GET|POST /expenses`, `DELETE /expenses/:id`, `GET /expenses/categories`
 - `GET /reports/dashboard`
