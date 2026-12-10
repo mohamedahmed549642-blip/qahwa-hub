@@ -14,6 +14,7 @@ enum Role {
   OWNER
   MANAGER
   CASHIER
+  KITCHEN
 }
 
 enum OrderStatus {

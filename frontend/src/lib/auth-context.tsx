@@ -7,7 +7,7 @@ export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
-  role: 'OWNER' | 'MANAGER' | 'CASHIER' | null;
+  role: 'OWNER' | 'MANAGER' | 'CASHIER' | 'KITCHEN' | null;
   businessName: string;
   subscriptionStatus: string | null;
   trialEndsAt: string | null;

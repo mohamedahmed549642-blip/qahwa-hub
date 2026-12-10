@@ -12,7 +12,7 @@ interface NavItem {
   href: string;
   labelKey: string;
   icon: React.ReactNode;
-  roles: ('OWNER' | 'MANAGER' | 'CASHIER')[];
+  roles: ('OWNER' | 'MANAGER' | 'CASHIER' | 'KITCHEN')[];
 }
 
 function Icon({ path }: { path: string }) {
@@ -40,7 +40,7 @@ const navItems: NavItem[] = [
     href: '/kitchen',
     labelKey: 'nav.kitchen',
     icon: <Icon path="M15 17h5l-1.4-2.8A2 2 0 0118 14.6V11a6 6 0 00-12 0v3.6c0 .7-.4 1.3-1 1.6L3.6 17H15zm0 0v1a3 3 0 11-6 0v-1h6z" />,
-    roles: ['OWNER', 'MANAGER', 'CASHIER'],
+    roles: ['OWNER', 'MANAGER', 'CASHIER', 'KITCHEN'],
   },
   {
     href: '/orders',

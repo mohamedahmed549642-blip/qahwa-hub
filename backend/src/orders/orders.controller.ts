@@ -18,6 +18,7 @@ export class OrdersController {
     return this.ordersService.createOrder(requireTenantId(user), user.sub, dto);
   }
 
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get()
   listOrders(
     @CurrentUser() user: JwtPayloadUser,
@@ -40,12 +41,13 @@ export class OrdersController {
     return this.ordersService.listOpenTables(requireTenantId(user));
   }
 
-  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.KITCHEN)
   @Get('kitchen')
   listKitchenOrders(@CurrentUser() user: JwtPayloadUser) {
     return this.ordersService.listKitchenOrders(requireTenantId(user));
   }
 
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get(':id')
   getOrder(
     @CurrentUser() user: JwtPayloadUser,
@@ -64,7 +66,7 @@ export class OrdersController {
     return this.ordersService.addItems(requireTenantId(user), user.sub, orderId, dto);
   }
 
-  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER, Role.KITCHEN)
   @Post(':id/ready')
   markKitchenReady(
     @CurrentUser() user: JwtPayloadUser,

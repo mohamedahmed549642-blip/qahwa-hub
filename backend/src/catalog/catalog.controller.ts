@@ -18,6 +18,7 @@ export class CatalogController {
 
   // ---------- Categories ----------
 
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get('categories')
   listCategories(@CurrentUser() user: JwtPayloadUser) {
     return this.catalogService.listCategories(requireTenantId(user));
@@ -53,6 +54,7 @@ export class CatalogController {
 
   // ---------- Products ----------
 
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get('products')
   listProducts(
     @CurrentUser() user: JwtPayloadUser,

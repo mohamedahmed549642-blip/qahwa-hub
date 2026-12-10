@@ -13,6 +13,7 @@ import { requireTenantId } from '../common/guards';
 export class InventoryController {
   constructor(private inventoryService: InventoryService) {}
 
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get()
   listItems(@CurrentUser() user: JwtPayloadUser) {
     return this.inventoryService.listItems(requireTenantId(user));
@@ -56,6 +57,7 @@ export class InventoryController {
     return this.inventoryService.createMovement(requireTenantId(user), user.sub, itemId, dto);
   }
 
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get('movements')
   listMovements(
     @CurrentUser() user: JwtPayloadUser,

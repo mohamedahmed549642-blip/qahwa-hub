@@ -52,6 +52,7 @@ export const en = {
     OWNER: 'Owner',
     MANAGER: 'Manager',
     CASHIER: 'Cashier',
+    KITCHEN: 'Kitchen staff',
   },
   auth: {
     signInToBusiness: 'Sign in to your business',
@@ -325,6 +326,7 @@ export const en = {
     tempPasswordHint: 'At least 8 characters — share it with them',
     cashierDesc: 'Cashier — POS and orders only',
     managerDesc: 'Manager — products, inventory, expenses, reports',
+    kitchenDesc: 'Kitchen staff — kitchen display only',
     adding: 'Adding…',
     addFailed: 'Failed to add employee',
     roleChangeFailed: 'Failed to change role',

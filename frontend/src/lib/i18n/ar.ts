@@ -52,6 +52,7 @@ export const ar = {
     OWNER: 'مالك',
     MANAGER: 'مدير',
     CASHIER: 'كاشير',
+    KITCHEN: 'طاقم المطبخ',
   },
   auth: {
     signInToBusiness: 'سجّل الدخول إلى نشاطك التجاري',
@@ -340,6 +341,7 @@ export const ar = {
     tempPasswordHint: '٨ أحرف على الأقل — شاركها معه',
     cashierDesc: 'كاشير — نقطة البيع والطلبات فقط',
     managerDesc: 'مدير — المنتجات والمخزون والمصروفات والتقارير',
+    kitchenDesc: 'طاقم المطبخ — شاشة المطبخ فقط',
     adding: 'جارٍ الإضافة…',
     addFailed: 'فشل إضافة الموظف',
     roleChangeFailed: 'فشل تغيير الدور',

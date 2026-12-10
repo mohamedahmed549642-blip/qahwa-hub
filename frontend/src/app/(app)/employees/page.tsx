@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { formatDate } from '@/lib/format';
 import { Badge, Button, Card, Input, Modal, PageHeader, Select, Spinner, tableClasses } from '@/components/ui';
 
-type Role = 'OWNER' | 'MANAGER' | 'CASHIER';
+type Role = 'OWNER' | 'MANAGER' | 'CASHIER' | 'KITCHEN';
 
 interface Employee {
   userId: string;
@@ -21,6 +21,7 @@ const roleTone: Record<Role, 'success' | 'warning' | 'neutral'> = {
   OWNER: 'success',
   MANAGER: 'warning',
   CASHIER: 'neutral',
+  KITCHEN: 'neutral',
 };
 
 export default function EmployeesPage() {
@@ -107,6 +108,7 @@ export default function EmployeesPage() {
                         >
                           <option value="MANAGER">{t('roles.MANAGER')}</option>
                           <option value="CASHIER">{t('roles.CASHIER')}</option>
+                          <option value="KITCHEN">{t('roles.KITCHEN')}</option>
                         </select>
                       )}
                     </td>
@@ -194,6 +196,7 @@ function AddEmployeeModal({
         <Select label={t('common.role')} value={role} onChange={(e) => setRole(e.target.value as Role)}>
           <option value="CASHIER">{t('employees.cashierDesc')}</option>
           <option value="MANAGER">{t('employees.managerDesc')}</option>
+          <option value="KITCHEN">{t('employees.kitchenDesc')}</option>
         </Select>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
