@@ -39,7 +39,7 @@ export class CatalogController {
     @Param('id') categoryId: string,
     @Body() dto: UpdateCategoryDto,
   ) {
-    return this.catalogService.updateCategory(requireTenantId(user), categoryId, dto);
+    return this.catalogService.updateCategory(requireTenantId(user), user.sub, categoryId, dto);
   }
 
   @Roles(Role.OWNER, Role.MANAGER)

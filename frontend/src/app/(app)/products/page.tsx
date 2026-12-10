@@ -20,6 +20,7 @@ import {
 interface Category {
   id: string;
   name: string;
+  sortOrder: number;
   productCount: number;
 }
 
@@ -685,6 +686,27 @@ function CategoriesTable({
     }
   }
 
+  /** Moves a category up/down one slot by re-indexing the whole list. */
+  async function move(category: Category, direction: -1 | 1) {
+    const list = [...categories];
+    const index = list.findIndex((c) => c.id === category.id);
+    const target = index + direction;
+    if (target < 0 || target >= list.length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    try {
+      await Promise.all(
+        list.map((c, i) =>
+          c.sortOrder === i
+            ? Promise.resolve()
+            : api.patch(`/catalog/categories/${c.id}`, { sortOrder: i }),
+        ),
+      );
+      onChanged();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : t('common.saveFailed'));
+    }
+  }
+
   if (categories.length === 0) {
     return <Card className="p-8 text-center text-sm text-slate-500">{t('products.noCategories')}</Card>;
   }
@@ -695,19 +717,41 @@ function CategoriesTable({
         <table className={tableClasses.table}>
           <thead>
             <tr>
+              <th className={tableClasses.th}>{t('products.thOrder')}</th>
               <th className={tableClasses.th}>{t('products.thName')}</th>
               <th className={tableClasses.th}>{t('nav.products')}</th>
               <th className={tableClasses.th}></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {categories.map((category) => (
+            {categories.map((category, index) => (
               <tr key={category.id} className="hover:bg-slate-50">
+                <td className={tableClasses.td}>
+                  <div className="flex items-center gap-1">
+                    <span className="w-6 text-sm tabular-nums text-slate-500">{index + 1}</span>
+                    <button
+                      onClick={() => move(category, -1)}
+                      disabled={index === 0}
+                      title={t('products.moveUp')}
+                      className="h-7 w-7 rounded-lg text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-30"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      onClick={() => move(category, 1)}
+                      disabled={index === categories.length - 1}
+                      title={t('products.moveDown')}
+                      className="h-7 w-7 rounded-lg text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-30"
+                    >
+                      ↓
+                    </button>
+                  </div>
+                </td>
                 <td className={`${tableClasses.td} font-medium`}>{category.name}</td>
                 <td className={tableClasses.td}>{category.productCount}</td>
                 <td className={tableClasses.td}>
                   <div className="flex justify-end gap-2">
-                    <Button variant="ghost" onClick={() => onEdit(category)}>{t('products.rename')}</Button>
+                    <Button variant="ghost" onClick={() => onEdit(category)}>{t('common.edit')}</Button>
                     <Button variant="ghost" className="text-red-600 hover:bg-red-50" onClick={() => deleteCategory(category)}>
                       {t('common.delete')}
                     </Button>
@@ -735,16 +779,26 @@ function CategoryModal({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(modal.mode === 'edit' ? modal.category.name : '');
+  const [sortOrder, setSortOrder] = useState(
+    modal.mode === 'edit' ? String(modal.category.sortOrder) : '',
+  );
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
+      const orderNum = sortOrder.trim() === '' ? undefined : Math.max(0, Number(sortOrder));
       if (modal.mode === 'edit') {
-        await api.patch(`/catalog/categories/${modal.category.id}`, { name: name.trim() });
+        await api.patch(`/catalog/categories/${modal.category.id}`, {
+          name: name.trim(),
+          ...(orderNum !== undefined && { sortOrder: orderNum }),
+        });
       } else {
-        await api.post('/catalog/categories', { name: name.trim() });
+        await api.post('/catalog/categories', {
+          name: name.trim(),
+          ...(orderNum !== undefined && { sortOrder: orderNum }),
+        });
       }
       onSaved();
     } catch (err) {
@@ -755,9 +809,17 @@ function CategoryModal({
   }
 
   return (
-    <Modal open title={modal.mode === 'edit' ? t('products.renameCategory') : t('products.addCategory')} onClose={onClose}>
+    <Modal open title={modal.mode === 'edit' ? t('products.editCategory') : t('products.addCategory')} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <Input label={t('common.name')} required value={name} onChange={(e) => setName(e.target.value)} />
+        <Input label={t('common.name')} required maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />
+        <Input
+          label={t('products.menuOrder')}
+          type="number"
+          min={0}
+          value={sortOrder}
+          onChange={(e) => setSortOrder(e.target.value)}
+          placeholder="0"
+        />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>

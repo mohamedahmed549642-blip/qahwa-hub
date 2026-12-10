@@ -25,10 +25,16 @@ export class CreateCategoryDto {
 }
 
 export class UpdateCategoryDto {
+  @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(50)
-  name: string;
+  name?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
 }
 
 export class CreateProductDto {

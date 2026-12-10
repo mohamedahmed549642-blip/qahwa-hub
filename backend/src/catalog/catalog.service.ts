@@ -33,13 +33,27 @@ export class CatalogService {
     return { id: category.id, name: category.name, sortOrder: category.sortOrder };
   }
 
-  async updateCategory(tenantId: string, categoryId: string, dto: UpdateCategoryDto) {
+  async updateCategory(tenantId: string, userId: string, categoryId: string, dto: UpdateCategoryDto) {
+    if (dto.name === undefined && dto.sortOrder === undefined) {
+      throw new BadRequestException('Nothing to update');
+    }
     await this.ensureCategory(tenantId, categoryId);
     const category = await this.prisma.category.update({
       where: { id: categoryId },
-      data: { name: dto.name },
+      data: {
+        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.sortOrder !== undefined && { sortOrder: dto.sortOrder }),
+      },
     });
-    return { id: category.id, name: category.name };
+    await this.audit(
+      tenantId,
+      userId,
+      'CATEGORY_UPDATED',
+      'Category',
+      category.id,
+      `${category.name} (order ${category.sortOrder})`,
+    );
+    return { id: category.id, name: category.name, sortOrder: category.sortOrder };
   }
 
   async deleteCategory(tenantId: string, categoryId: string) {
