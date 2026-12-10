@@ -40,6 +40,7 @@ export const en = {
   nav: {
     dashboard: 'Dashboard',
     pos: 'POS',
+    kitchen: 'Kitchen',
     orders: 'Orders',
     products: 'Products',
     inventory: 'Inventory',
@@ -143,6 +144,17 @@ export const en = {
     itemNamePlaceholder: 'e.g. Special iced latte',
     itemPrice: 'Price',
     addToOrder: 'Add to order',
+  },
+  kitchen: {
+    title: 'Kitchen Display',
+    live: 'Live',
+    pendingTitle: 'Preparing',
+    readyTitle: 'Served recently',
+    markReady: 'Mark ready',
+    takeaway: 'Takeaway',
+    noPending: 'No pending tickets — new orders appear here automatically',
+    orderNote: 'Note',
+    tableLabel: 'Table {{number}}',
   },
   orders: {
     title: 'Orders',

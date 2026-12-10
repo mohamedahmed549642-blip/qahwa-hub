@@ -37,6 +37,12 @@ const navItems: NavItem[] = [
     roles: ['OWNER', 'MANAGER', 'CASHIER'],
   },
   {
+    href: '/kitchen',
+    labelKey: 'nav.kitchen',
+    icon: <Icon path="M15 17h5l-1.4-2.8A2 2 0 0118 14.6V11a6 6 0 00-12 0v3.6c0 .7-.4 1.3-1 1.6L3.6 17H15zm0 0v1a3 3 0 11-6 0v-1h6z" />,
+    roles: ['OWNER', 'MANAGER', 'CASHIER'],
+  },
+  {
     href: '/orders',
     labelKey: 'nav.orders',
     icon: <Icon path="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />,

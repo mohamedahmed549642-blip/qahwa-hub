@@ -27,6 +27,11 @@ enum PaymentMethod {
   CASH
 }
 
+enum KitchenStatus {
+  PENDING
+  READY
+}
+
 enum StockMovementType {
   PURCHASE
   SALE
@@ -171,6 +176,11 @@ model Order {
   tableNumber Int?
   createdAt  DateTime  @default(now())
 
+  // Kitchen display: every new order (or items added to a tab) bumps PENDING;
+  // kitchen staff mark it READY when the ticket is served.
+  kitchenStatus     KitchenStatus @default(PENDING)
+  kitchenUpdatedAt  DateTime      @default(now())
+
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   branch      Branch?  @relation(fields: [branchId], references: [id])
   createdById String?
@@ -180,6 +190,7 @@ model Order {
 
   @@unique([tenantId, orderNumber])
   @@index([tenantId, createdAt])
+  @@index([tenantId, kitchenStatus])
 }
 
 model OrderItem {

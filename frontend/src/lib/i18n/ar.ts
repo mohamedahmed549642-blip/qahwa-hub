@@ -40,6 +40,7 @@ export const ar = {
   nav: {
     dashboard: 'لوحة التحكم',
     pos: 'نقطة البيع',
+    kitchen: 'المطبخ',
     orders: 'الطلبات',
     products: 'المنتجات',
     inventory: 'المخزون',
@@ -147,6 +148,17 @@ export const ar = {
     itemNamePlaceholder: 'مثال: لاتيه مثلج خاص',
     itemPrice: 'السعر',
     addToOrder: 'إضافة إلى الطلب',
+  },
+  kitchen: {
+    title: 'شاشة المطبخ',
+    live: 'مباشر',
+    pendingTitle: 'قيد التحضير',
+    readyTitle: 'تم تقديمها',
+    markReady: 'جاهز',
+    takeaway: 'تيك أواي',
+    noPending: 'لا تذاكر في الانتظار — الطلبات الجديدة تظهر هنا تلقائيًا',
+    orderNote: 'ملاحظة',
+    tableLabel: 'طاولة {{number}}',
   },
   orders: {
     orderCount_zero: 'لا طلبات',

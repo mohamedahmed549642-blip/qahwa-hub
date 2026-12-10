@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { OrderStatus, PaymentMethod, Prisma, StockMovementType } from '@prisma/client';
+import { KitchenStatus, OrderStatus, PaymentMethod, Prisma, StockMovementType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AddItemsDto, CreateOrderDto, OrderItemInputDto, SettleOrderDto } from './orders.dto';
 
@@ -181,7 +181,13 @@ export class OrdersService {
       const total = Math.round((subtotal - Number(order.discount)) * 100) / 100;
       const saved = await tx.order.update({
         where: { id: order.id },
-        data: { subtotal, total },
+        data: {
+          subtotal,
+          total,
+          // New items arrived — the ticket goes back on the kitchen queue.
+          kitchenStatus: KitchenStatus.PENDING,
+          kitchenUpdatedAt: new Date(),
+        },
         include: { items: true, payment: true },
       });
 
@@ -280,6 +286,78 @@ export class OrdersService {
 
     await this.audit(tenantId, userId, 'ORDER_CANCELED', 'Order', order.id, `#${order.orderNumber}`);
     return this.getOrder(tenantId, order.id);
+  }
+
+  /** Kitchen display queue: pending tickets first (oldest first), then recently served ones. */
+  async listKitchenOrders(tenantId: string) {
+    const [pending, ready] = await this.prisma.$transaction([
+      this.prisma.order.findMany({
+        where: {
+          tenantId,
+          kitchenStatus: KitchenStatus.PENDING,
+          status: { not: OrderStatus.CANCELED },
+        },
+        orderBy: { kitchenUpdatedAt: 'asc' },
+        include: { items: true },
+      }),
+      this.prisma.order.findMany({
+        where: {
+          tenantId,
+          kitchenStatus: KitchenStatus.READY,
+          status: { not: OrderStatus.CANCELED },
+          kitchenUpdatedAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) },
+        },
+        orderBy: { kitchenUpdatedAt: 'desc' },
+        take: 20,
+        include: { items: true },
+      }),
+    ]);
+
+    const mapTicket = (o: (typeof pending)[number]) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      tableNumber: o.tableNumber,
+      status: o.status,
+      kitchenStatus: o.kitchenStatus,
+      note: o.note,
+      itemCount: o.items.reduce((sum, i) => sum + i.quantity, 0),
+      createdAt: o.createdAt,
+      kitchenUpdatedAt: o.kitchenUpdatedAt,
+      items: o.items.map((i) => ({
+        productName: i.productName,
+        optionsText: i.optionsText ?? null,
+        quantity: i.quantity,
+      })),
+    });
+
+    return { pending: pending.map(mapTicket), ready: ready.map(mapTicket) };
+  }
+
+  /** Kitchen staff served the ticket. */
+  async markKitchenReady(tenantId: string, userId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, tenantId },
+      select: { id: true, orderNumber: true, status: true, kitchenStatus: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.status === OrderStatus.CANCELED) {
+      throw new BadRequestException('Canceled orders cannot be marked ready');
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id: order.id },
+      data: { kitchenStatus: KitchenStatus.READY, kitchenUpdatedAt: new Date() },
+    });
+
+    await this.audit(
+      tenantId,
+      userId,
+      'KITCHEN_READY',
+      'Order',
+      order.id,
+      `#${order.orderNumber} — ticket served`,
+    );
+    return { id: updated.id, kitchenStatus: updated.kitchenStatus };
   }
 
   async listOrders(
