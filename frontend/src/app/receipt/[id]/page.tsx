@@ -25,9 +25,15 @@ interface Order {
   discount: number;
   total: number;
   note: string | null;
+  customerName: string | null;
   createdAt: string;
   cashierName: string | null;
-  payment: { method: string; amount: number } | null;
+  payment: {
+    method: string;
+    amount: number;
+    cashReceived: number | null;
+    changeGiven: number | null;
+  } | null;
   items: OrderItem[];
 }
 
@@ -96,6 +102,9 @@ export default function ReceiptPage() {
         {order.tableNumber != null && (
           <p className="mt-1 text-xs font-bold">{t('pos.tableN', { number: order.tableNumber })}</p>
         )}
+        {order.customerName && (
+          <p className="mt-1 text-xs font-bold">{t('receipt.customer', { name: order.customerName })}</p>
+        )}
         {order.cashierName && <p className="text-xs">{t('receipt.servedBy', { name: order.cashierName })}</p>}
 
         <div className="my-3 border-t border-dashed border-slate-400" />
@@ -133,12 +142,28 @@ export default function ReceiptPage() {
             <span>{t('common.total')}</span>
             <span>{formatMoney(order.total, currency)}</span>
           </div>
-          {order.payment && (
-            <div className="flex justify-between">
-              <span>{t('receipt.paidCash')}</span>
-              <span>{order.payment.amount.toFixed(2)}</span>
-            </div>
-          )}
+          {order.payment ? (
+            <>
+              <div className="flex justify-between">
+                <span>{t('receipt.paidCash')}</span>
+                <span>{order.payment.amount.toFixed(2)}</span>
+              </div>
+              {order.payment.cashReceived != null && (
+                <div className="flex justify-between">
+                  <span>{t('receipt.cashReceived')}</span>
+                  <span>{order.payment.cashReceived.toFixed(2)}</span>
+                </div>
+              )}
+              {order.payment.changeGiven != null && order.payment.changeGiven > 0 && (
+                <div className="flex justify-between">
+                  <span>{t('receipt.change')}</span>
+                  <span>{order.payment.changeGiven.toFixed(2)}</span>
+                </div>
+              )}
+            </>
+          ) : order.status === 'COMPLETED' ? (
+            <p className="text-center font-bold">{t('receipt.unpaid')}</p>
+          ) : null}
         </div>
 
         {order.note && <p className="mt-2 text-xs italic">{t('receipt.note', { note: order.note })}</p>}

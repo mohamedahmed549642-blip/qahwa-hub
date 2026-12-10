@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { KitchenStatus, OrderStatus, PaymentMethod, Prisma, StockMovementType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AddItemsDto, CreateOrderDto, OrderItemInputDto, SettleOrderDto } from './orders.dto';
+import { AddItemsDto, CreateOrderDto, OrderItemInputDto, PayOrderDto, SettleOrderDto } from './orders.dto';
 
 const PAGE_SIZE = 20;
 
@@ -77,10 +77,11 @@ export class OrdersService {
           note: dto.note,
           tableNumber: dto.tableNumber,
           createdById: userId,
+          customerName: dto.customerName,
           items: { create: lines },
-          ...(isOpenTab
+          ...(isOpenTab || dto.paid === false
             ? {}
-            : { payment: { create: { tenantId, method: PaymentMethod.CASH, amount: total } } }),
+            : { payment: { create: this.paymentData(tenantId, total, dto.cashReceived) } }),
         },
         include: { items: true, payment: true },
       });
@@ -207,7 +208,8 @@ export class OrdersService {
     return this.mapOrder(updated);
   }
 
-  /** Closes an open table tab: applies the final discount, marks COMPLETED and records cash payment. */
+  /** Closes an open table tab: applies the final discount, marks COMPLETED and records
+   *  the payment — or leaves it unpaid (paid=false) for the Payments-due page. */
   async settleOrder(tenantId: string, userId: string, orderId: string, dto: SettleOrderDto) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, tenantId },
@@ -222,6 +224,7 @@ export class OrdersService {
       throw new BadRequestException('Discount cannot be larger than the order total');
     }
     const total = Math.round((Number(order.subtotal) - discount) * 100) / 100;
+    const paid = dto.paid !== false;
 
     const settled = await this.prisma.order.update({
       where: { id: order.id },
@@ -229,7 +232,10 @@ export class OrdersService {
         status: OrderStatus.COMPLETED,
         discount,
         total,
-        payment: { create: { tenantId, method: PaymentMethod.CASH, amount: total } },
+        customerName: dto.customerName ?? undefined,
+        ...(paid
+          ? { payment: { create: this.paymentData(tenantId, total, dto.cashReceived) } }
+          : {}),
       },
       include: { items: true, payment: true },
     });
@@ -240,9 +246,62 @@ export class OrdersService {
       'ORDER_SETTLED',
       'Order',
       order.id,
-      `#${order.orderNumber} — total ${total}`,
+      `#${order.orderNumber} — total ${total}${paid ? '' : ' — UNPAID'}`,
     );
     return this.mapOrder(settled);
+  }
+
+  /** Completed orders with no payment yet — the "Payments due" list. */
+  async listUnpaidOrders(tenantId: string) {
+    const orders = await this.prisma.order.findMany({
+      where: { tenantId, status: OrderStatus.COMPLETED, payment: null },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        _count: { select: { items: true } },
+        createdBy: { select: { fullName: true } },
+      },
+    });
+
+    return orders.map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      tableNumber: o.tableNumber,
+      customerName: o.customerName,
+      total: Number(o.total),
+      itemCount: o._count.items,
+      cashierName: o.createdBy?.fullName ?? null,
+      createdAt: o.createdAt,
+    }));
+  }
+
+  /** Records the money for an order that was settled as unpaid (full amount). */
+  async payOrder(tenantId: string, userId: string, orderId: string, dto: PayOrderDto) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, tenantId },
+      include: { payment: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.status !== OrderStatus.COMPLETED) {
+      throw new BadRequestException('Only completed orders can be paid');
+    }
+    if (order.payment) {
+      throw new BadRequestException('This order is already paid');
+    }
+
+    const total = Math.round(Number(order.total) * 100) / 100;
+    await this.prisma.payment.create({
+      data: { orderId: order.id, ...this.paymentData(tenantId, total, dto.cashReceived) },
+    });
+
+    await this.audit(
+      tenantId,
+      userId,
+      'ORDER_PAID',
+      'Order',
+      order.id,
+      `#${order.orderNumber} — total ${total}`,
+    );
+    return this.getOrder(tenantId, order.id);
   }
 
   /** Cancels an open table tab and restores the ingredients it consumed. */
@@ -384,6 +443,7 @@ export class OrdersService {
         include: {
           createdBy: { select: { fullName: true } },
           _count: { select: { items: true } },
+          payment: { select: { id: true } },
         },
       }),
       this.prisma.order.count({ where }),
@@ -398,6 +458,7 @@ export class OrdersService {
         total: Number(o.total),
         itemCount: o._count.items,
         cashierName: o.createdBy?.fullName ?? null,
+        paid: Boolean(o.payment),
         createdAt: o.createdAt,
       })),
       total,
@@ -633,6 +694,18 @@ export class OrdersService {
     }
   }
 
+  /** Validates the cash the customer handed over and computes the change to return. */
+  private paymentData(tenantId: string, total: number, cashReceived?: number) {
+    if (cashReceived === undefined) {
+      return { tenantId, method: PaymentMethod.CASH, amount: total };
+    }
+    if (cashReceived < total) {
+      throw new BadRequestException('Cash received is less than the total');
+    }
+    const changeGiven = Math.round((cashReceived - total) * 100) / 100;
+    return { tenantId, method: PaymentMethod.CASH, amount: total, cashReceived, changeGiven };
+  }
+
   private mapOrder(order: Prisma.OrderGetPayload<{ include: { items: true; payment: true } }> & {
     createdBy?: { fullName: string } | null;
   }) {
@@ -645,10 +718,18 @@ export class OrdersService {
       discount: Number(order.discount),
       total: Number(order.total),
       note: order.note,
+      customerName: order.customerName,
       createdAt: order.createdAt,
       cashierName: (order as any).createdBy?.fullName ?? null,
       payment: order.payment
-        ? { method: order.payment.method, amount: Number(order.payment.amount) }
+        ? {
+            method: order.payment.method,
+            amount: Number(order.payment.amount),
+            cashReceived:
+              order.payment.cashReceived !== null ? Number(order.payment.cashReceived) : null,
+            changeGiven:
+              order.payment.changeGiven !== null ? Number(order.payment.changeGiven) : null,
+          }
         : null,
       items: ('items' in order ? order.items : []).map((i: any) => ({
         id: i.id,

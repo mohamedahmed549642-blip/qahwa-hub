@@ -16,6 +16,7 @@ interface OrderRow {
   total: number;
   itemCount: number;
   cashierName: string | null;
+  paid: boolean;
   createdAt: string;
 }
 
@@ -28,8 +29,15 @@ interface OrderDetail {
   discount: number;
   total: number;
   note: string | null;
+  customerName: string | null;
   createdAt: string;
   cashierName: string | null;
+  payment: {
+    method: string;
+    amount: number;
+    cashReceived: number | null;
+    changeGiven: number | null;
+  } | null;
   items: { productName: string; optionsText: string | null; unitPrice: number; quantity: number; lineTotal: number }[];
 }
 
@@ -172,7 +180,12 @@ export default function OrdersPage() {
                     <td className={tableClasses.td}>{order.cashierName ?? '—'}</td>
                     <td className={`${tableClasses.td} font-semibold`}>{formatMoney(order.total, currency)}</td>
                     <td className={tableClasses.td}>
-                      <Badge tone={statusTones[order.status] ?? 'neutral'}>{order.status}</Badge>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Badge tone={statusTones[order.status] ?? 'neutral'}>{order.status}</Badge>
+                        {order.status === 'COMPLETED' && !order.paid && (
+                          <Badge tone="warning">{t('orders.unpaid')}</Badge>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -208,6 +221,11 @@ export default function OrdersPage() {
               <p className="mb-1 text-sm text-slate-500">{t('pos.tableN', { number: selected.tableNumber })}</p>
             )}
             <p className="mb-4 text-sm text-slate-500">{t('orders.servedBy', { name: selected.cashierName ?? '—' })}</p>
+            {selected.customerName && (
+              <p className="mb-4 text-sm font-medium text-amber-600">
+                {t('receipt.customer', { name: selected.customerName })} — {t('orders.unpaid')}
+              </p>
+            )}
 
             <div className="space-y-2">
               {selected.items.map((item, index) => (
@@ -236,6 +254,28 @@ export default function OrdersPage() {
                 <span>{t('common.total')}</span>
                 <span>{formatMoney(selected.total, currency)}</span>
               </div>
+              {selected.payment ? (
+                <div className="mt-2 space-y-1 border-t border-slate-100 pt-2">
+                  <div className="flex justify-between text-slate-600">
+                    <span>{t('receipt.paidCash')}</span>
+                    <span>{formatMoney(selected.payment.amount, currency)}</span>
+                  </div>
+                  {selected.payment.cashReceived != null && (
+                    <div className="flex justify-between text-slate-500">
+                      <span>{t('receipt.cashReceived')}</span>
+                      <span>{formatMoney(selected.payment.cashReceived, currency)}</span>
+                    </div>
+                  )}
+                  {selected.payment.changeGiven != null && selected.payment.changeGiven > 0 && (
+                    <div className="flex justify-between text-slate-500">
+                      <span>{t('receipt.change')}</span>
+                      <span>{formatMoney(selected.payment.changeGiven, currency)}</span>
+                    </div>
+                  )}
+                </div>
+              ) : selected.status === 'COMPLETED' ? (
+                <p className="mt-2 text-end text-sm font-semibold text-amber-600">{t('orders.unpaid')}</p>
+              ) : null}
             </div>
 
             {selected.note && (

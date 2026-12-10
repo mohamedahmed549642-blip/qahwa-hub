@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { OrdersService } from './orders.service';
-import { AddItemsDto, CreateOrderDto, SettleOrderDto } from './orders.dto';
+import { AddItemsDto, CreateOrderDto, PayOrderDto, SettleOrderDto } from './orders.dto';
 import { CurrentUser, JwtPayloadUser, Roles } from '../common/decorators';
 import { requireTenantId } from '../common/guards';
 
@@ -48,6 +48,12 @@ export class OrdersController {
   }
 
   @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
+  @Get('unpaid')
+  listUnpaidOrders(@CurrentUser() user: JwtPayloadUser) {
+    return this.ordersService.listUnpaidOrders(requireTenantId(user));
+  }
+
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
   @Get(':id')
   getOrder(
     @CurrentUser() user: JwtPayloadUser,
@@ -83,6 +89,16 @@ export class OrdersController {
     @Body() dto: SettleOrderDto,
   ) {
     return this.ordersService.settleOrder(requireTenantId(user), user.sub, orderId, dto);
+  }
+
+  @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)
+  @Post(':id/pay')
+  payOrder(
+    @CurrentUser() user: JwtPayloadUser,
+    @Param('id') orderId: string,
+    @Body() dto: PayOrderDto,
+  ) {
+    return this.ordersService.payOrder(requireTenantId(user), user.sub, orderId, dto);
   }
 
   @Roles(Role.OWNER, Role.MANAGER, Role.CASHIER)

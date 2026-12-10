@@ -49,6 +49,12 @@ const navItems: NavItem[] = [
     roles: ['OWNER', 'MANAGER', 'CASHIER'],
   },
   {
+    href: '/payments',
+    labelKey: 'nav.payments',
+    icon: <Icon path="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3v-3a3 3 0 00-3-3H6a3 3 0 00-3 3v3a3 3 0 003 3z" />,
+    roles: ['OWNER', 'MANAGER', 'CASHIER'],
+  },
+  {
     href: '/products',
     labelKey: 'nav.products',
     icon: <Icon path="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m0 0v10l8 4m0-4v4" />,

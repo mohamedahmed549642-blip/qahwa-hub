@@ -175,6 +175,8 @@ model Order {
   total      Decimal   @db.Decimal(10, 2)
   note       String?
   tableNumber Int?
+  // Unpaid orders: who owes the money (shown on the Payments-due page and the bill)
+  customerName String?
   createdAt  DateTime  @default(now())
 
   // Kitchen display: every new order (or items added to a tab) bumps PENDING;
@@ -241,6 +243,9 @@ model Payment {
   tenantId  String
   method    PaymentMethod @default(CASH)
   amount    Decimal       @db.Decimal(10, 2)
+  // Cash handed by the customer and the change returned (cash calculator)
+  cashReceived Decimal?   @db.Decimal(10, 2)
+  changeGiven   Decimal?   @db.Decimal(10, 2)
   createdAt DateTime      @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)

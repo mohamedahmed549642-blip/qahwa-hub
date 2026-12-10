@@ -84,6 +84,8 @@ interface CreatedOrder {
   orderNumber: number;
   tableNumber: number | null;
   total: number;
+  /** False = settled as unpaid (customer pays later). */
+  paid?: boolean;
 }
 
 const TABLE_NUMBERS = Array.from({ length: 16 }, (_, i) => i + 1);
@@ -136,6 +138,12 @@ export default function PosPage() {
   const [settleDiscount, setSettleDiscount] = useState('');
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+
+  // Payment choices (takeaway checkout + settle modal)
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [payNow, setPayNow] = useState(true);
+  const [cashReceived, setCashReceived] = useState('');
+  const [customerName, setCustomerName] = useState('');
 
   // Success after sending an order to a table
   const [sentToTable, setSentToTable] = useState<{
@@ -361,12 +369,21 @@ export default function PosPage() {
       if (selectedTable == null) {
         // Takeaway — instant completed order.
         const discountValue = Number(discount) || 0;
-        const order = await api.post<CreatedOrder>('/orders', {
+        const cashValue = Number(cashReceived) || 0;
+        const body: Record<string, unknown> = {
           items,
           ...(discountValue > 0 ? { discount: discountValue } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
-        });
-        setCompletedOrder(order);
+        };
+        if (payNow) {
+          if (cashValue > 0) body.cashReceived = cashValue;
+        } else {
+          body.paid = false;
+          if (customerName.trim()) body.customerName = customerName.trim();
+        }
+        const order = await api.post<CreatedOrder>('/orders', body);
+        setCheckoutOpen(false);
+        setCompletedOrder({ ...order, paid: payNow });
         clearCart();
       } else if (activeTabSummary) {
         // Add items to the existing open tab.
@@ -410,15 +427,36 @@ export default function PosPage() {
     }
   }
 
+  /** Pay button: takeaway opens the payment-choices modal; tables act directly
+   *  (their payment happens later, at settle time). */
+  function startCheckout() {
+    if (selectedTable == null) {
+      setPayNow(true);
+      setCashReceived('');
+      setCustomerName('');
+      setCheckoutOpen(true);
+    } else {
+      pay();
+    }
+  }
+
   async function settleTab() {
     if (!panelTab) return;
     setBusy(true);
     setError(null);
     try {
       const discountValue = Number(settleDiscount) || 0;
-      const settled = await api.post<TabOrder>(`/orders/${panelTab.id}/settle`, {
+      const cashValue = Number(cashReceived) || 0;
+      const body: Record<string, unknown> = {
         ...(discountValue > 0 ? { discount: discountValue } : {}),
-      });
+      };
+      if (payNow) {
+        if (cashValue > 0) body.cashReceived = cashValue;
+      } else {
+        body.paid = false;
+        if (customerName.trim()) body.customerName = customerName.trim();
+      }
+      const settled = await api.post<TabOrder>(`/orders/${panelTab.id}/settle`, body);
       setSettleOpen(false);
       setPanelTab(null);
       setCompletedOrder({
@@ -426,6 +464,7 @@ export default function PosPage() {
         orderNumber: settled.orderNumber,
         tableNumber: settled.tableNumber,
         total: settled.total,
+        paid: payNow,
       });
       refreshOpenTabs();
     } catch (err) {
@@ -465,6 +504,13 @@ export default function PosPage() {
   const settleDiscountValue = Math.min(Number(settleDiscount) || 0, panelTab?.subtotal ?? 0);
   const settleTotal = Math.max(0, (panelTab?.subtotal ?? 0) - settleDiscountValue);
   const panelItemCount = panelTab?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+
+  // Cash calculator (shared by the takeaway checkout + settle modals)
+  const cashValueNum = Number(cashReceived) || 0;
+  const checkoutChange = Math.round((cashValueNum - total) * 100) / 100;
+  const settleChange = Math.round((cashValueNum - settleTotal) * 100) / 100;
+  const checkoutShort = payNow && cashValueNum > 0 && checkoutChange < 0;
+  const settleShort = payNow && cashValueNum > 0 && settleChange < 0;
 
   const payLabel = selectedTable == null
     ? t('pos.charge', { amount: formatMoney(total, currency) })
@@ -692,7 +738,7 @@ export default function PosPage() {
             className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-brand"
           />
 
-          <Button className="w-full py-3 text-base" disabled={cart.length === 0 || submitting} onClick={pay}>
+          <Button className="w-full py-3 text-base" disabled={cart.length === 0 || submitting} onClick={startCheckout}>
             {submitting ? t('pos.processing') : payLabel}
           </Button>
         </div>
@@ -959,15 +1005,18 @@ export default function PosPage() {
                 {t('pos.addItems')}
               </Button>
               <div className="flex gap-2">
-                <Button
-                  className="flex-1"
-                  onClick={() => {
-                    setSettleDiscount('');
-                    setSettleOpen(true);
-                  }}
-                >
-                  {t('pos.settle')}
-                </Button>
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  setSettleDiscount('');
+                  setPayNow(true);
+                  setCashReceived('');
+                  setCustomerName('');
+                  setSettleOpen(true);
+                }}
+              >
+                {t('pos.settle')}
+              </Button>
                 <Button variant="danger" className="flex-1" disabled={busy} onClick={cancelTab}>
                   {t('pos.cancelTab')}
                 </Button>
@@ -975,6 +1024,81 @@ export default function PosPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Takeaway checkout modal — payment choices (cash calculator / pay later) */}
+      <Modal open={checkoutOpen} title={t('pos.checkoutTitle')} onClose={() => setCheckoutOpen(false)}>
+        <div>
+          <div className="mb-4 flex justify-between text-lg font-bold text-slate-900">
+            <span>{t('common.total')}</span>
+            <span>{formatMoney(total, currency)}</span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setPayNow(true)}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                payNow ? 'bg-brand text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {t('pos.payNow')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPayNow(false)}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                !payNow ? 'bg-amber-500 text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {t('pos.payLater')}
+            </button>
+          </div>
+
+          {payNow ? (
+            <>
+              <div className="mt-4">
+                <Input
+                  label={t('pos.cashReceived')}
+                  type="number"
+                  min={0}
+                  value={cashReceived}
+                  onChange={(e) => setCashReceived(e.target.value)}
+                  placeholder={total.toFixed(2)}
+                />
+              </div>
+              {cashValueNum > 0 && (
+                <p
+                  className={`mt-2 text-sm font-semibold ${
+                    checkoutShort ? 'text-red-600' : 'text-emerald-600'
+                  }`}
+                >
+                  {checkoutShort
+                    ? t('pos.notEnoughCash')
+                    : `${t('pos.change')}: ${formatMoney(checkoutChange, currency)}`}
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="mt-4">
+              <Input
+                label={t('pos.customerNameLabel')}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder={t('pos.customerNamePlaceholder')}
+              />
+              <p className="mt-2 text-sm text-amber-600">{t('pos.payLaterHint')}</p>
+            </div>
+          )}
+
+          <Button
+            className="mt-4 w-full py-3 text-base"
+            disabled={submitting || checkoutShort}
+            onClick={pay}
+          >
+            {submitting ? t('pos.processing') : t('pos.confirmCheckout')}
+          </Button>
+        </div>
       </Modal>
 
       {/* Settle modal */}
@@ -1001,8 +1125,66 @@ export default function PosPage() {
               <span>{t('common.total')}</span>
               <span>{formatMoney(settleTotal, currency)}</span>
             </div>
-            <Button className="mt-4 w-full py-3 text-base" disabled={busy} onClick={settleTab}>
-              {busy ? t('pos.processing') : t('pos.settle')}
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setPayNow(true)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  payNow ? 'bg-brand text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {t('pos.payNow')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPayNow(false)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                  !payNow ? 'bg-amber-500 text-white' : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {t('pos.payLater')}
+              </button>
+            </div>
+
+            {payNow ? (
+              <>
+                <div className="mt-4">
+                  <Input
+                    label={t('pos.cashReceived')}
+                    type="number"
+                    min={0}
+                    value={cashReceived}
+                    onChange={(e) => setCashReceived(e.target.value)}
+                    placeholder={settleTotal.toFixed(2)}
+                  />
+                </div>
+                {cashValueNum > 0 && (
+                  <p
+                    className={`mt-2 text-sm font-semibold ${
+                      settleShort ? 'text-red-600' : 'text-emerald-600'
+                    }`}
+                  >
+                    {settleShort
+                      ? t('pos.notEnoughCash')
+                      : `${t('pos.change')}: ${formatMoney(settleChange, currency)}`}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="mt-4">
+                <Input
+                  label={t('pos.customerNameLabel')}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={t('pos.customerNamePlaceholder')}
+                />
+                <p className="mt-2 text-sm text-amber-600">{t('pos.payLaterHint')}</p>
+              </div>
+            )}
+
+            <Button className="mt-4 w-full py-3 text-base" disabled={busy || settleShort} onClick={settleTab}>
+              {busy ? t('pos.processing') : payNow ? t('pos.settle') : t('pos.settleUnpaid')}
             </Button>
           </div>
         )}
@@ -1059,9 +1241,13 @@ export default function PosPage() {
           {completedOrder?.tableNumber != null && (
             <p className="mt-1 text-sm text-slate-500">{t('pos.tableN', { number: completedOrder.tableNumber })}</p>
           )}
-          <p className="mt-1 text-slate-500">
-            {formatMoney(completedOrder?.total ?? 0, currency)} — {t('pos.cash')}
-          </p>
+          {completedOrder?.paid === false ? (
+            <p className="mt-1 text-sm font-semibold text-amber-600">{t('pos.unpaidSuccess')}</p>
+          ) : (
+            <p className="mt-1 text-slate-500">
+              {formatMoney(completedOrder?.total ?? 0, currency)} — {t('pos.cash')}
+            </p>
+          )}
           <div className="mt-6 flex gap-3">
             <Button
               className="flex-1"

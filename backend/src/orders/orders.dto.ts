@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsInt,
   IsNumber,
   IsOptional,
@@ -58,12 +59,52 @@ export class CreateOrderDto {
   @IsInt()
   @Min(1)
   tableNumber?: number;
+
+  /** Takeaway: false = the customer pays later (tracked on the Payments-due page). */
+  @IsOptional()
+  @IsBoolean()
+  paid?: boolean;
+
+  /** Who owes the money — shown next to unpaid orders. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  customerName?: string;
+
+  /** Cash handed by the customer — the system computes the change to return. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  cashReceived?: number;
 }
 export class SettleOrderDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
   discount?: number;
+
+  /** False = settle the tab but the customer pays later (Payments-due page). */
+  @IsOptional()
+  @IsBoolean()
+  paid?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  customerName?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  cashReceived?: number;
+}
+
+export class PayOrderDto {
+  /** Cash handed by the customer when they finally pay an unpaid order. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  cashReceived?: number;
 }
 
 export class AddItemsDto {
