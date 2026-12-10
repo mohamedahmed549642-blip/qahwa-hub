@@ -1,17 +1,12 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { Role, SubscriptionStatus } from '@prisma/client';
+import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto, RefreshDto, RegisterDto } from './auth.dto';
+import { LoginDto, RefreshDto } from './auth.dto';
 import { JwtPayloadUser } from '../common/decorators';
 
-const TRIAL_DAYS = 14;
 
 @Injectable()
 export class AuthService {
@@ -21,46 +16,6 @@ export class AuthService {
     private config: ConfigService,
   ) {}
 
-  async register(dto: RegisterDto) {
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
-    if (existing) {
-      throw new ConflictException('An account with this email already exists');
-    }
-
-    const passwordHash = await bcrypt.hash(dto.password, 10);
-    const professionalPlan = await this.prisma.plan.findUnique({
-      where: { code: 'PROFESSIONAL' },
-    });
-
-    // One transaction: user + tenant + OWNER membership + main branch + trial subscription
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email,
-        passwordHash,
-        fullName: dto.fullName,
-        memberships: {
-          create: {
-            role: Role.OWNER,
-            tenant: {
-              create: {
-                businessName: dto.businessName,
-                subscriptionStatus: SubscriptionStatus.TRIAL,
-                trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
-                planId: professionalPlan?.id,
-                branches: { create: { name: 'Main Branch', isMain: true } },
-              },
-            },
-          },
-        },
-      },
-      include: { memberships: { include: { tenant: true } } },
-    });
-
-    const membership = user.memberships[0];
-    return this.buildAuthResponse(user.id, user.email, user.fullName, membership.tenantId, membership.role, false, membership.tenant.businessName);
-  }
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/lib/auth-context';
@@ -108,12 +108,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-500">
-            {t('auth.newHere')}{' '}
-            <Link href="/register" className="font-semibold text-brand hover:underline">
-              {t('auth.createAccount')}
-            </Link>
-          </p>
         </div>
       </div>
     </div>

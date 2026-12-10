@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { LoginDto, RefreshDto, RegisterDto } from './auth.dto';
+import { LoginDto, RefreshDto } from './auth.dto';
 import { CurrentUser, Public, JwtPayloadUser } from '../common/decorators';
 
 @Controller('auth')
@@ -8,12 +8,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Public()
-  @Post('register')
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
-  }
 
-  @Public()
   @HttpCode(200)
   @Post('login')
   login(@Body() dto: LoginDto) {

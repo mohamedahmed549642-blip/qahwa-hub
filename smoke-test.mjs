@@ -61,20 +61,14 @@ function assert(cond, label) {
   const noAuth = await req('GET', '/catalog/products');
   assert(noAuth.status === 401, `unauthenticated blocked with 401 (${noAuth.status})`);
 
-  // 9. Fresh registration flow (new tenant + user)
-  const suffix = Date.now().toString().slice(-6);
+  // 9. Public self-registration must be disabled (tenants are provisioned via create-tenant.mjs)
   const reg = await req('POST', '/auth/register', {
-    email: `smoke${suffix}@qahwahub.com`,
-    password: 'Smoke123!',
-    fullName: 'Smoke Tester',
-    businessName: 'Smoke Coffee Corner',
-
+    email: 'blocked@qahwahub.com',
+    password: 'Blocked123!',
+    fullName: 'Blocked User',
+    businessName: 'Blocked Business',
   });
-  assert(reg.status === 201, `register new business (${reg.status})`);
-  const regToken = reg.json?.accessToken;
-  assert(!!regToken, 'registration returns token');
-  const myBiz = await req('GET', '/tenants/me', null, regToken);
-  assert(myBiz.status === 200 && myBiz.json?.businessName === 'Smoke Coffee Corner', `new tenant profile (${myBiz.status})`);
+  assert(reg.status === 404, `public register disabled (${reg.status})`);
 
   console.log(failed ? 'SMOKE_TEST_FAILED' : 'SMOKE_TEST_PASSED');
   process.exit(failed ? 1 : 0);

@@ -46,13 +46,19 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000 and log in with the demo account, or register a new business. The login page also has a one-tap "Try demo account" button (dev convenience — remove before production).
+Open http://localhost:3000 and log in with the demo account. The login page also has a one-tap "Try demo account" button (dev convenience — remove before production).
+
+Public self-registration is **disabled** (the system is sold directly to businesses). Provision each new business yourself:
+
+```bash
+node create-tenant.mjs "Owner Name" "owner@cafe.com" "Password123!" "Business Name"   # or run it without args for prompts
+```
 
 > Docker alternative: `docker-compose.yml` provides a PostgreSQL service if you prefer that over the bundled portable binaries.
 
 ## Features
 
-- **Auth & tenancy** — register creates account + business + OWNER membership; JWT access token (15m) with silent refresh; every query is scoped by `tenantId` from the token (never trusted from the client).
+- **Auth & tenancy** — tenants are provisioned by the operator via `create-tenant.mjs` (account + business + OWNER membership + 14-day trial); JWT access token (15m) with silent refresh; every query is scoped by `tenantId` from the token (never trusted from the client).
 - **POS** (`/pos`) — order panel with item cards, table selection via floor-plan modal (free / open tabs with elapsed time), takeaway, product customization popup (option groups like Hot/Cold, Milk, Add-ons with extra prices), discount, live total. Stock is deducted automatically per product recipe.
 - **Table service** — open a tab per table, add items over time (lines merge by product + options), settle with discount, cancel with stock restore.
 - **Receipts** (`/receipt/[id]`) — 80mm thermal receipt layout with print button, open-tab banner, options text per line.
@@ -69,7 +75,7 @@ Open http://localhost:3000 and log in with the demo account, or register a new b
 
 All routes under `http://localhost:4000/api`:
 
-- `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me`
+- `POST /auth/login`, `POST /auth/refresh`, `GET /auth/me` (no public registration — use `create-tenant.mjs`)
 - `GET|PATCH /tenants/me`, `GET|POST /tenants/me/subscription`, `GET|POST /tenants/me/employees`, `PATCH|DELETE /tenants/me/employees/:userId`
 - `GET|POST /catalog/categories`, `PATCH|DELETE /catalog/categories/:id`, `GET|POST /catalog/products`, `PATCH|DELETE /catalog/products/:id`, `POST /catalog/products/:id/recipe`, `POST /catalog/products/:id/option-groups`, `DELETE /catalog/option-groups/:id`
 - `POST|GET /orders`, `GET /orders/open-tables`, `GET /orders/:id`, `POST /orders/:id/items`, `POST /orders/:id/settle`, `POST /orders/:id/cancel`, `POST /orders/:id/refund`
