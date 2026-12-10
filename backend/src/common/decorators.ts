@@ -1,8 +1,8 @@
 import { SetMetadata, createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { Role } from '@prisma/client';
 
-export const ROLES_KEY = 'wassally_roles';
-export const IS_PUBLIC_KEY = 'wassally_public';
+export const ROLES_KEY = 'qahwa_roles';
+export const IS_PUBLIC_KEY = 'qahwa_public';
 
 /** Marks an endpoint as public (no JWT required) — login, register, refresh. */
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);

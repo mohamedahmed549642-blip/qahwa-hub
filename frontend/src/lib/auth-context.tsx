@@ -96,8 +96,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const onSessionExpired = () => setUser(null);
-    window.addEventListener('wassally:session-expired', onSessionExpired);
-    return () => window.removeEventListener('wassally:session-expired', onSessionExpired);
+    window.addEventListener('qahwa:session-expired', onSessionExpired);
+    return () => window.removeEventListener('qahwa:session-expired', onSessionExpired);
   }, [loadProfile]);
 
   const login = useCallback(

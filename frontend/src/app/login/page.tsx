@@ -36,7 +36,7 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login('demo@wassally.com', 'Demo123!');
+      await login('demo@qahwahub.com', 'Demo123!');
       router.replace('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.signInFailed'));

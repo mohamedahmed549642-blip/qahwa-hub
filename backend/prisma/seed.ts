@@ -1,5 +1,5 @@
 // Seed: subscription plans + a demo cafe with menu, inventory, recipes, and a week of orders.
-// Demo login: demo@wassally.com / Demo123!
+// Demo login: demo@qahwahub.com / Demo123!
 
 import { PrismaClient, Role, StockMovementType } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
@@ -22,7 +22,7 @@ async function seedPlans() {
 }
 
 async function seedDemoCafe() {
-  const existing = await prisma.user.findUnique({ where: { email: "demo@wassally.com" } });
+  const existing = await prisma.user.findUnique({ where: { email: "demo@qahwahub.com" } });
   if (existing) {
     console.log("Demo cafe already seeded — skipping.");
     return;
@@ -33,7 +33,7 @@ async function seedDemoCafe() {
   const passwordHash = await bcrypt.hash("Demo123!", 10);
   const owner = await prisma.user.create({
     data: {
-      email: "demo@wassally.com",
+      email: "demo@qahwahub.com",
       passwordHash,
       fullName: "Demo Owner",
     },
@@ -217,7 +217,7 @@ async function seedDemoCafe() {
     ],
   });
 
-  console.log("Demo cafe seeded: demo@wassally.com / Demo123!");
+  console.log("Demo cafe seeded: demo@qahwahub.com / Demo123!");
 }
 
 async function main() {

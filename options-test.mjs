@@ -15,7 +15,7 @@ async function main() {
   const login = await fetch(`${API}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'demo@wassally.com', password: 'Demo123!' }),
+    body: JSON.stringify({ email: 'demo@qahwahub.com', password: 'Demo123!' }),
   }).then((r) => r.json());
   const auth = { Authorization: `Bearer ${login.accessToken}`, 'Content-Type': 'application/json' };
 

@@ -1,8 +1,8 @@
-// Wassally service worker — caches the app shell so the PWA opens fast
+// Qahwa Hub service worker — caches the app shell so the PWA opens fast
 // and keeps working during short network drops. Offline order sync is a
 // planned next step (see README).
 
-const CACHE_NAME = 'wassally-v1';
+const CACHE_NAME = 'qahwa-hub-v1';
 const APP_SHELL = ['/', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -2,7 +2,7 @@
 
 Multi-tenant cafe management SaaS. One account owns a business (tenant); employees get role-based access (OWNER / MANAGER / CASHIER). Includes a POS with table service and product customization, receipt printing, inventory with recipe-linked stock deduction, expenses, and a sales dashboard. English/Arabic UI with full RTL support.
 
-**Demo account:** `demo@wassally.com` / `Demo123!` (seeded with a full menu, inventory, and a week of orders)
+**Demo account:** `demo@qahwahub.com` / `Demo123!` (seeded with a full menu, inventory, and a week of orders)
 
 ## Tech stack
 
@@ -24,7 +24,7 @@ cd D:\wassally
 pgsql\bin\pg_ctl.exe -D pgsql\data -l pgsql\server.log start
 ```
 
-Connection: `postgresql://postgres:wassally123@localhost:5432/wassally` (user `postgres`, password `wassally123`, database `wassally`). Copy `backend/.env.example` to `backend/.env` first.
+Connection: `postgresql://postgres:qahwa123@localhost:5432/qahwa_hub` (user `postgres`, password `qahwa123`, database `qahwa_hub`). Copy `backend/.env.example` to `backend/.env` first.
 
 **2. Backend** (port 4000):
 

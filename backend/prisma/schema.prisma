@@ -1,4 +1,4 @@
-// Wassally — multi-tenant business management SaaS
+// Qahwa Hub — multi-tenant cafe management SaaS
 // Every tenant-owned row carries tenantId; the backend enforces tenant scope server-side.
 
 generator client {

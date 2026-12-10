@@ -20,15 +20,15 @@ export function setAccessToken(token: string | null) {
 
 export function getRefreshToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('wassally_refresh_token');
+  return localStorage.getItem('qahwa_refresh_token');
 }
 
 export function setRefreshToken(token: string | null) {
   if (typeof window === 'undefined') return;
   if (token) {
-    localStorage.setItem('wassally_refresh_token', token);
+    localStorage.setItem('qahwa_refresh_token', token);
   } else {
-    localStorage.removeItem('wassally_refresh_token');
+    localStorage.removeItem('qahwa_refresh_token');
   }
 }
 
@@ -76,7 +76,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}, allow
     }
     setAccessToken(null);
     setRefreshToken(null);
-    window.dispatchEvent(new Event('wassally:session-expired'));
+    window.dispatchEvent(new Event('qahwa:session-expired'));
     throw new ApiError(401, 'Session expired. Please sign in again.');
   }
 

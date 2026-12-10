@@ -22,7 +22,7 @@ function assert(cond, label) {
 
 (async () => {
   // 1. Login as seeded demo owner
-  const login = await req('POST', '/auth/login', { email: 'demo@wassally.com', password: 'Demo123!' });
+  const login = await req('POST', '/auth/login', { email: 'demo@qahwahub.com', password: 'Demo123!' });
   assert(login.status === 201 || login.status === 200, `login as demo (${login.status})`);
   const token = login.json?.accessToken;
   assert(!!token, 'accessToken present');
@@ -30,7 +30,7 @@ function assert(cond, label) {
 
   // 2. Me endpoint
   const me = await req('GET', '/auth/me', null, token);
-  assert(me.status === 200 && me.json?.email === 'demo@wassally.com', `auth/me (${me.status})`);
+  assert(me.status === 200 && me.json?.email === 'demo@qahwahub.com', `auth/me (${me.status})`);
 
   // 3. Dashboard report
   const dash = await req('GET', '/reports/dashboard', null, token);
@@ -64,7 +64,7 @@ function assert(cond, label) {
   // 9. Fresh registration flow (new tenant + user)
   const suffix = Date.now().toString().slice(-6);
   const reg = await req('POST', '/auth/register', {
-    email: `smoke${suffix}@wassally.com`,
+    email: `smoke${suffix}@qahwahub.com`,
     password: 'Smoke123!',
     fullName: 'Smoke Tester',
     businessName: 'Smoke Coffee Corner',

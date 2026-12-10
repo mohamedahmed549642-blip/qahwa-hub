@@ -21,7 +21,7 @@ function assert(cond, label) {
 }
 
 (async () => {
-  const login = await req('POST', '/auth/login', { email: 'demo@wassally.com', password: 'Demo123!' });
+  const login = await req('POST', '/auth/login', { email: 'demo@qahwahub.com', password: 'Demo123!' });
   const token = login.json?.accessToken;
   assert(!!token, 'login');
 

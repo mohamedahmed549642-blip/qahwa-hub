@@ -2,7 +2,7 @@
 
 /**
  * i18n setup: English + Arabic with RTL support.
- * - Language preference persists in localStorage (`wassally_lang`).
+ * - Language preference persists in localStorage (`qahwa_lang`).
  * - <html lang/dir> stay in sync so Arabic flips the whole layout to RTL.
  * - Dates format with the active locale; money/quantities stay in Western digits
  *   (standard for POS displays in Egypt).
@@ -12,7 +12,7 @@ import { initReactI18next } from 'react-i18next';
 import { en } from './en';
 import { ar } from './ar';
 
-export const LANG_KEY = 'wassally_lang';
+export const LANG_KEY = 'qahwa_lang';
 export type Lang = 'en' | 'ar';
 
 function readInitialLang(): Lang {

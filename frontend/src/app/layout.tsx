@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 };
 
 // Apply the saved language direction before first paint (avoids an LTR flash for Arabic)
-const langInitScript = `try{if(localStorage.getItem('wassally_lang')==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl';}}catch(e){}`;
+const langInitScript = `try{if(localStorage.getItem('qahwa_lang')==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl';}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
