@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-background text-slate-900 antialiased;
+}
+
+/* ---------- Minimalist Modern textures ---------- */
+
+/* Dot grid for inverted (dark) sections — barely visible, adds depth */
+.dot-pattern {
+  background-image: radial-gradient(circle, #ffffff 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 0.05;
+}
+
+/* Large soft accent glow — position at section corners (e.g. top-[-10%] start-[-10%]) */
+.accent-glow {
+  position: absolute;
+  border-radius: 9999px;
+  background: #0052ff;
+  filter: blur(150px);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* Signature Electric Blue gradient — buttons, highlights, active pills */
+.accent-gradient {
+  background-image: linear-gradient(135deg, #0052ff 0%, #4d7cff 100%);
+}
+
+/* ---------- Entrance helpers (stagger children) ---------- */
+.stagger > * {
+  animation: fade-in-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.15s; }
+.stagger > *:nth-child(3) { animation-delay: 0.25s; }
+.stagger > *:nth-child(4) { animation-delay: 0.35s; }
+.stagger > *:nth-child(5) { animation-delay: 0.45s; }
+.stagger > *:nth-child(6) { animation-delay: 0.55s; }
+
+/* Receipt printing — sized for 80mm thermal printers */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #receipt,
+  #receipt * {
+    visibility: visible;
+  }
+  #receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 76mm;
+  }
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+}

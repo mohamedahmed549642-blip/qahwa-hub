@@ -1,0 +1,17 @@
+# Production / other machines: run PostgreSQL with `docker compose up -d`
+# (This dev machine uses a local PostgreSQL install instead.)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: wassally-db
+    environment:
+      POSTGRES_USER: wassally
+      POSTGRES_PASSWORD: wassally
+      POSTGRES_DB: wassally
+    ports:
+      - "5432:5432"
+    volumes:
+      - wassally_pgdata:/var/lib/postgresql/data
+
+volumes:
+  wassally_pgdata:

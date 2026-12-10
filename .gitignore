@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+.next/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env*.local
+
+# Portable PostgreSQL installation + data (never commit the database)
+pgsql/
+
+# Local analysis artifacts (Dalla reference video frames)
+video-frames/
+
+# Tool-internal folders
+.arts/
+.codeartsdoer/
+.security/
+
+# Logs & OS junk
+*.log
+*.pid
+.DS_Store
+Thumbs.db

@@ -1,0 +1,325 @@
+// Wassally — multi-tenant business management SaaS
+// Every tenant-owned row carries tenantId; the backend enforces tenant scope server-side.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  CASHIER
+}
+
+enum OrderStatus {
+  OPEN
+  COMPLETED
+  REFUNDED
+  CANCELED
+}
+
+enum PaymentMethod {
+  CASH
+}
+
+enum StockMovementType {
+  PURCHASE
+  SALE
+  REFUND
+  ADJUSTMENT
+  WASTE
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+model Tenant {
+  id            String           @id @default(uuid())
+  businessName  String
+  currency      String           @default("EGP")
+  phone         String?
+  address       String?
+  receiptFooter String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  planId             String?
+  plan               Plan?           @relation(fields: [planId], references: [id])
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  trialEndsAt        DateTime?
+  renewalDate        DateTime?
+
+  members        UserTenant[]
+  branches       Branch[]
+  categories     Category[]
+  products       Product[]
+  orders         Order[]
+  expenses       Expense[]
+  suppliers      Supplier[]
+  inventoryItems InventoryItem[]
+  auditLogs      AuditLog[]
+
+  @@index([subscriptionStatus])
+}
+
+model Plan {
+  id           String  @id @default(uuid())
+  code         String  @unique
+  name         String
+  price        Decimal @db.Decimal(10, 2)
+  maxEmployees Int
+  features     String
+  tenants      Tenant[]
+}
+
+model User {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  passwordHash     String
+  fullName         String
+  isPlatformAdmin  Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  memberships    UserTenant[]
+  orders         Order[]        @relation("OrderCreator")
+  expenses       Expense[]
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+}
+
+model UserTenant {
+  userId    String
+  tenantId  String
+  role      Role
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tenantId])
+  @@index([tenantId])
+}
+
+model Branch {
+  id       String  @id @default(uuid())
+  tenantId String
+  name     String
+  isMain   Boolean @default(false)
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([tenantId])
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@index([tenantId])
+}
+
+model Product {
+  id        String    @id @default(uuid())
+  tenantId  String
+  categoryId String?
+  name      String
+  price     Decimal   @db.Decimal(10, 2)
+  cost      Decimal?  @db.Decimal(10, 2)
+  imageUrl  String?
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  category    Category?    @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+  recipeItems Recipe[]
+  optionGroups ProductOptionGroup[]
+
+  @@index([tenantId])
+  @@index([tenantId, isActive])
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  tenantId    String
+  branchId    String?
+  orderNumber Int
+  status      OrderStatus @default(COMPLETED)
+  subtotal    Decimal     @db.Decimal(10, 2)
+  discount    Decimal     @default(0) @db.Decimal(10, 2)
+  total      Decimal   @db.Decimal(10, 2)
+  note       String?
+  tableNumber Int?
+  createdAt  DateTime  @default(now())
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branch      Branch?  @relation(fields: [branchId], references: [id])
+  createdById String?
+  createdBy   User?    @relation("OrderCreator", fields: [createdById], references: [id])
+  items       OrderItem[]
+  payment     Payment?
+
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId, createdAt])
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  productId   String?
+  productName String
+  unitPrice   Decimal @db.Decimal(10, 2)
+  quantity    Int
+  lineTotal   Decimal @db.Decimal(10, 2)
+  optionsText String?
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model ProductOptionGroup {
+  id        String  @id @default(uuid())
+  productId String
+  name      String
+  maxSelect Int     @default(1)
+  sortOrder Int     @default(0)
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  options ProductOption[]
+
+  @@index([productId])
+}
+
+model ProductOption {
+  id         String  @id @default(uuid())
+  groupId    String
+  name       String
+  priceDelta Decimal @default(0) @db.Decimal(10, 2)
+  sortOrder  Int     @default(0)
+
+  group ProductOptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  orderId   String        @unique
+  tenantId  String
+  method    PaymentMethod @default(CASH)
+  amount    Decimal       @db.Decimal(10, 2)
+  createdAt DateTime      @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  tenantId    String
+  category    String
+  description String?
+  amount      Decimal  @db.Decimal(10, 2)
+  expenseDate DateTime
+  createdById String?
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId, expenseDate])
+}
+
+model Supplier {
+  id       String  @id @default(uuid())
+  tenantId String
+  name     String
+  phone    String?
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  inventoryItems InventoryItem[]
+
+  @@index([tenantId])
+}
+
+model InventoryItem {
+  id                String  @id @default(uuid())
+  tenantId          String
+  name              String
+  unit              String
+  quantity          Decimal @default(0) @db.Decimal(10, 3)
+  lowStockThreshold Decimal @default(0) @db.Decimal(10, 3)
+  supplierId        String?
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  supplier Supplier?    @relation(fields: [supplierId], references: [id])
+  movements StockMovement[]
+  recipeUsages Recipe[]
+
+  @@index([tenantId])
+}
+
+model Recipe {
+  productId       String
+  inventoryItemId String
+  quantityPerUnit  Decimal @db.Decimal(10, 3)
+
+  product       Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@id([productId, inventoryItemId])
+}
+
+model StockMovement {
+  id              String            @id @default(uuid())
+  tenantId        String
+  inventoryItemId String
+  type            StockMovementType
+  quantity        Decimal           @db.Decimal(10, 3)
+  note            String?
+  orderId         String?
+  createdById     String?
+  createdAt       DateTime          @default(now())
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  createdBy     User?         @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  tenantId  String?
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, createdAt])
+}
