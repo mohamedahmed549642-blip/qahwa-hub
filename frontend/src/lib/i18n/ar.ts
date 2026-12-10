@@ -141,6 +141,11 @@ export const ar = {
     sentToTable: 'تم إرسال الطلب إلى طاولة {{number}}',
     addedToTab: 'تمت إضافة الأصناف إلى حساب طاولة {{number}}',
     customize: 'تخصيص',
+    customItem: '+ صنف مخصص',
+    customItemTitle: 'صنف مخصص',
+    itemName: 'اسم الصنف',
+    itemNamePlaceholder: 'مثال: لاتيه مثلج خاص',
+    itemPrice: 'السعر',
     addToOrder: 'إضافة إلى الطلب',
   },
   orders: {

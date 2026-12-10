@@ -11,8 +11,10 @@ import {
 } from 'class-validator';
 
 export class OrderItemInputDto {
+  /** Menu product — required unless this is a custom (one-off) item. */
+  @IsOptional()
   @IsString()
-  productId: string;
+  productId?: string;
 
   @IsInt()
   @Min(1)
@@ -22,6 +24,18 @@ export class OrderItemInputDto {
   @IsArray()
   @IsString({ each: true })
   optionIds?: string[];
+
+  /** Custom item: free-text name typed by the cashier (no menu entry). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  customName?: string;
+
+  /** Custom item: price entered by the cashier (EGP). */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  customPrice?: number;
 }
 
 export class CreateOrderDto {

@@ -34,14 +34,15 @@ interface Category {
   name: string;
 }
 
-/** One line in the order panel: same product + same options = one line. */
+/** One line in the order panel: same product + same options = one line (custom items key on name+price). */
 interface CartLine {
-  key: string; // productId|sortedOptionIds
-  product: Product;
+  key: string; // p|productId|sortedOptionIds — c|customName|unitPrice
+  product: Product | null; // null for custom (one-off) items
   quantity: number;
   optionIds: string[];
   optionsText: string | null;
   unitPrice: number;
+  customName?: string;
 }
 
 interface OrderItemLine {
@@ -121,6 +122,12 @@ export default function PosPage() {
   const [customize, setCustomize] = useState<Product | null>(null);
   const [customizeQty, setCustomizeQty] = useState(1);
   const [customizeSel, setCustomizeSel] = useState<Record<string, string[]>>({});
+
+  // Custom (one-off) item modal
+  const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customPrice, setCustomPrice] = useState('');
+  const [customQty, setCustomQty] = useState(1);
 
   // Open tabs
   const [openTabs, setOpenTabs] = useState<OpenTabSummary[]>([]);
@@ -221,6 +228,23 @@ export default function PosPage() {
     );
   }
 
+  /** Adds a custom (one-off) item line — merged by name + price. */
+  function addCustomLine(name: string, price: number, quantity = 1) {
+    const key = `c|${name}|${price}`;
+    setCart((current) => {
+      const existing = current.find((line) => line.key === key);
+      if (existing) {
+        return current.map((line) =>
+          line.key === key ? { ...line, quantity: line.quantity + quantity } : line,
+        );
+      }
+      return [
+        ...current,
+        { key, product: null, quantity, optionIds: [], optionsText: null, unitPrice: price, customName: name },
+      ];
+    });
+  }
+
   function removeLine(key: string) {
     setCart((current) => current.filter((line) => line.key !== key));
   }
@@ -299,6 +323,21 @@ export default function PosPage() {
     setCustomize(null);
   }
 
+  // ---- Custom (one-off) item ----
+
+  const customPriceNum = Math.round((Number(customPrice) || 0) * 100) / 100;
+  const customValid =
+    customName.trim().length > 0 && customPrice.trim() !== '' && !isNaN(Number(customPrice)) && customPriceNum >= 0;
+
+  function confirmCustomItem() {
+    if (!customValid) return;
+    addCustomLine(customName.trim(), customPriceNum, customQty);
+    setCustomModalOpen(false);
+    setCustomName('');
+    setCustomPrice('');
+    setCustomQty(1);
+  }
+
   // ---- Pay ----
 
   async function pay() {
@@ -306,11 +345,19 @@ export default function PosPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const items = cart.map((line) => ({
-        productId: line.product.id,
-        quantity: line.quantity,
-        ...(line.optionIds.length > 0 ? { optionIds: line.optionIds } : {}),
-      }));
+      const items = cart.map((line) =>
+        line.product
+          ? {
+              productId: line.product.id,
+              quantity: line.quantity,
+              ...(line.optionIds.length > 0 ? { optionIds: line.optionIds } : {}),
+            }
+          : {
+              customName: line.customName,
+              customPrice: line.unitPrice,
+              quantity: line.quantity,
+            },
+      );
       if (selectedTable == null) {
         // Takeaway — instant completed order.
         const discountValue = Number(discount) || 0;
@@ -525,21 +572,30 @@ export default function PosPage() {
           ) : (
             cart.map((line) => (
               <div key={line.key} className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5">
-                {line.product.imageUrl ? (
+                {line.product?.imageUrl ? (
                   <img
                     src={line.product.imageUrl}
                     alt=""
                     className="h-10 w-10 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-sm font-bold text-brand-dark">
-                    {line.product.name.charAt(0)}
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+                      line.product ? 'bg-brand/10 text-brand-dark' : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {(line.product?.name ?? line.customName ?? '').charAt(0)}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-800">{line.product.name}</p>
+                  <p className="truncate text-sm font-medium text-slate-800">
+                    {line.product?.name ?? line.customName}
+                  </p>
                   {line.optionsText && (
                     <p className="truncate text-xs font-medium text-brand-dark">{line.optionsText}</p>
+                  )}
+                  {!line.product && (
+                    <p className="truncate text-xs font-medium text-amber-600">{t('pos.customItemTitle')}</p>
                   )}
                   <p className="text-xs text-slate-500">
                     {formatMoney(line.unitPrice, currency)} / {t('pos.each')}
@@ -578,6 +634,14 @@ export default function PosPage() {
             ))
           )}
         </div>
+
+        <button
+          onClick={() => setCustomModalOpen(true)}
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-sm font-medium text-slate-500 transition-colors hover:border-brand hover:text-brand-dark"
+        >
+          <PlusIcon className="h-4 w-4" />
+          {t('pos.customItem')}
+        </button>
 
         <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
           <div className="flex justify-between text-sm text-slate-600">
@@ -790,6 +854,56 @@ export default function PosPage() {
         )}
       </Modal>
 
+      {/* Custom (one-off) item modal */}
+      <Modal open={customModalOpen} title={t('pos.customItemTitle')} onClose={() => setCustomModalOpen(false)}>
+        <div>
+          <Input
+            label={t('pos.itemName')}
+            placeholder={t('pos.itemNamePlaceholder')}
+            value={customName}
+            onChange={(e) => setCustomName(e.target.value)}
+            maxLength={100}
+            autoFocus
+          />
+          <div className="mt-3">
+            <Input
+              label={t('pos.itemPrice')}
+              type="number"
+              min={0}
+              step="0.5"
+              value={customPrice}
+              onChange={(e) => setCustomPrice(e.target.value)}
+              placeholder="0"
+            />
+          </div>
+          <div className="mt-5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCustomQty((q) => Math.max(1, q - 1))}
+                className="h-8 w-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200"
+                aria-label="-"
+              >
+                −
+              </button>
+              <span className="w-6 text-center text-base font-semibold">{customQty}</span>
+              <button
+                onClick={() => setCustomQty((q) => q + 1)}
+                className="h-8 w-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200"
+                aria-label="+"
+              >
+                +
+              </button>
+            </div>
+            <p className="text-lg font-bold text-slate-900">
+              {formatMoney(customPriceNum * customQty, currency)}
+            </p>
+          </div>
+          <Button className="mt-4 w-full py-3 text-base" disabled={!customValid} onClick={confirmCustomItem}>
+            {t('pos.addToOrder')}
+          </Button>
+        </div>
+      </Modal>
+
       {/* Table tab panel */}
       <Modal
         open={panelTab !== null}
@@ -982,6 +1096,14 @@ function TakeawayIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l-1 11a2 2 0 01-2 2H8a2 2 0 01-2-2L5 9z" />
+    </svg>
+  );
+}
+
+function PlusIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+      <path strokeLinecap="round" d="M12 5v14M5 12h14" />
     </svg>
   );
 }

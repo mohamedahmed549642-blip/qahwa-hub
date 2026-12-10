@@ -10,13 +10,25 @@ type ProductWithRecipe = Prisma.ProductGetPayload<{
 }>;
 
 type PreparedLine = {
-  productId: string;
+  productId: string | null;
   productName: string;
   unitPrice: number;
   quantity: number;
   lineTotal: number;
   optionsText: string | null;
 };
+
+/** Merge/lookup key for a line — product lines key on product+options, custom lines on name+price. */
+function lineKey(line: {
+  productId: string | null;
+  productName: string;
+  optionsText: string | null;
+  unitPrice: number;
+}): string {
+  return line.productId
+    ? `p|${line.productId}|${line.optionsText ?? ''}`
+    : `c|${line.productName}|${line.unitPrice}`;
+}
 
 @Injectable()
 export class OrdersService {
@@ -130,9 +142,19 @@ export class OrdersService {
     );
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const existingByKey = new Map(order.items.map((i) => [`${i.productId}|${i.optionsText ?? ''}`, i]));
+      const existingByKey = new Map(
+        order.items.map((i) => [
+          lineKey({
+            productId: i.productId,
+            productName: i.productName,
+            optionsText: i.optionsText ?? null,
+            unitPrice: Number(i.unitPrice),
+          }),
+          i,
+        ]),
+      );
       for (const line of lines) {
-        const existing = existingByKey.get(`${line.productId}|${line.optionsText ?? ''}`);
+        const existing = existingByKey.get(lineKey(line));
         if (existing) {
           const quantity = existing.quantity + line.quantity;
           const lineTotal = Math.round(Number(existing.unitPrice) * quantity * 100) / 100;
@@ -362,21 +384,63 @@ export class OrdersService {
     return this.getOrder(tenantId, order.id);
   }
 
-  /** Validates products, merges same-product+options quantities into single lines, computes totals. */
+  /**
+   * Validates items, merges identical lines, computes totals. Each item is either a
+   * menu product (productId) or a custom one-off item (customName + customPrice).
+   */
   private async prepareLines(tenantId: string, items: OrderItemInputDto[], discountInput?: number) {
-    const merged = new Map<string, { productId: string; optionIds: string[]; quantity: number }>();
+    type MergedLine = {
+      productId: string | null;
+      optionIds: string[];
+      quantity: number;
+      customName?: string;
+      customPrice?: number;
+    };
+    const merged = new Map<string, MergedLine>();
     for (const item of items) {
       const optionIds = [...new Set(item.optionIds ?? [])].sort();
-      const key = `${item.productId}|${optionIds.join(',')}`;
+      const hasProduct = Boolean(item.productId);
+      const isCustom = item.customName !== undefined || item.customPrice !== undefined;
+
+      if (hasProduct && isCustom) {
+        throw new BadRequestException('An item cannot be both a menu product and a custom item');
+      }
+      if (!hasProduct && !isCustom) {
+        throw new BadRequestException('Each item needs a productId or a custom name and price');
+      }
+
+      if (hasProduct) {
+        const key = `p|${item.productId}|${optionIds.join(',')}`;
+        const existing = merged.get(key);
+        if (existing) {
+          existing.quantity += item.quantity;
+        } else {
+          merged.set(key, { productId: item.productId!, optionIds, quantity: item.quantity });
+        }
+        continue;
+      }
+
+      const name = (item.customName ?? '').trim();
+      const price = Math.round((item.customPrice ?? 0) * 100) / 100;
+      if (!name) {
+        throw new BadRequestException('Custom items need a name');
+      }
+      if (item.customPrice === undefined || item.customPrice === null || item.customPrice < 0) {
+        throw new BadRequestException('Custom items need a price of 0 or more');
+      }
+      if (optionIds.length > 0) {
+        throw new BadRequestException('Custom items cannot have product options');
+      }
+      const key = `c|${name}|${price}`;
       const existing = merged.get(key);
       if (existing) {
         existing.quantity += item.quantity;
       } else {
-        merged.set(key, { productId: item.productId, optionIds, quantity: item.quantity });
+        merged.set(key, { productId: null, optionIds, quantity: item.quantity, customName: name, customPrice: price });
       }
     }
 
-    const productIds = [...new Set([...merged.values()].map((m) => m.productId))];
+    const productIds = [...new Set([...merged.values()].filter((m) => m.productId).map((m) => m.productId!))];
     const products = await this.prisma.product.findMany({
       where: { tenantId, id: { in: productIds }, isActive: true },
       include: {
@@ -387,12 +451,24 @@ export class OrdersService {
     const productMap = new Map(products.map((p) => [p.id, p]));
 
     for (const m of merged.values()) {
-      if (!productMap.has(m.productId)) {
+      if (m.productId && !productMap.has(m.productId)) {
         throw new BadRequestException('Order contains an unavailable product');
       }
     }
 
     const lines: PreparedLine[] = [...merged.values()].map((m) => {
+      if (!m.productId) {
+        const unitPrice = Math.round((m.customPrice ?? 0) * 100) / 100;
+        const lineTotal = Math.round(unitPrice * m.quantity * 100) / 100;
+        return {
+          productId: null,
+          productName: m.customName!,
+          unitPrice,
+          quantity: m.quantity,
+          lineTotal,
+          optionsText: null as string | null,
+        };
+      }
       const product = productMap.get(m.productId)!;
       const { unitPrice, optionsText } = this.resolveOptions(product, m.optionIds);
       const lineTotal = Math.round(unitPrice * m.quantity * 100) / 100;
@@ -456,6 +532,8 @@ export class OrdersService {
     products: Map<string, ProductWithRecipe>,
   ) {
     for (const line of lines) {
+      // Custom (one-off) items have no recipe — nothing to deduct.
+      if (!line.productId) continue;
       const product = products.get(line.productId)!;
       for (const recipeItem of product.recipeItems) {
         const deduction = Number(recipeItem.quantityPerUnit) * line.quantity;

@@ -137,6 +137,11 @@ export const en = {
     sentToTable: 'Order sent to table {{number}}',
     addedToTab: 'Items added to table {{number}}',
     customize: 'Customize',
+    customItem: '+ Custom item',
+    customItemTitle: 'Custom item',
+    itemName: 'Item name',
+    itemNamePlaceholder: 'e.g. Special iced latte',
+    itemPrice: 'Price',
     addToOrder: 'Add to order',
   },
   orders: {
