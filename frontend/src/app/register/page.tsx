@@ -45,9 +45,7 @@ export default function RegisterPage() {
 
         <div className="w-full max-w-md animate-scale-in rounded-2xl border border-slate-200 bg-white p-8 shadow-xl">
           <div className="mb-6 flex items-center gap-3">
-            <div className="accent-gradient flex h-11 w-11 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-accent lg:hidden">
-              W
-            </div>
+            <img src="/icon.svg" alt="Qahwa Hub" className="h-11 w-11 rounded-2xl shadow-accent lg:hidden" />
             <div>
               <h1 className="font-display text-xl font-bold tracking-tight text-slate-900">
                 {t('auth.createBusiness')}

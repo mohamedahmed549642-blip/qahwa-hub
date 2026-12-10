@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const port = Number(config.get<string>('PORT', '4000'));
   await app.listen(port);
-  console.log(`Wassally backend running on http://localhost:${port}/api`);
+  console.log(`Qahwa Hub backend running on http://localhost:${port}/api`);
 }
 
 bootstrap();

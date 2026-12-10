@@ -1,8 +1,8 @@
 {
-  "name": "wassally-backend",
+  "name": "qahwa-hub-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Wassally — multi-tenant business management SaaS (cafe MVP) backend",
+  "description": "Qahwa Hub — multi-tenant cafe management SaaS (POS, table service, inventory) backend",
   "scripts": {
     "build": "nest build",
     "start": "node dist/main",

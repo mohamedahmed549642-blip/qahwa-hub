@@ -340,7 +340,7 @@ export const en = {
     refunded: '*** REFUNDED ***',
     openTabStatus: '*** OPEN — NOT PAID YET ***',
     thankYou: 'Thank you!',
-    poweredBy: 'Powered by Wassally',
+    poweredBy: 'Powered by Qahwa Hub',
     printReceipt: 'Print receipt',
     loadFailed: 'Failed to load receipt',
   },

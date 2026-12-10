@@ -123,10 +123,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="accent-glow bottom-[-10%] end-[-30%] h-56 w-56 opacity-[0.08]" />
 
         <div className="relative flex h-16 items-center gap-2.5 px-5">
-          <div className="accent-gradient flex h-9 w-9 items-center justify-center rounded-xl text-base font-extrabold text-white shadow-accent">
-            W
-          </div>
-          <span className="font-display text-lg font-bold tracking-tight">Wassally</span>
+          <img src="/icon.svg" alt="Qahwa Hub" className="h-9 w-9 rounded-xl shadow-accent" />
+          <span className="font-display text-lg font-bold tracking-tight">Qahwa Hub</span>
         </div>
         <nav className="relative mt-2 space-y-1 px-3">
           {visibleItems.map((item) => {

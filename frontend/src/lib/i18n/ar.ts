@@ -355,7 +355,7 @@ export const ar = {
     refunded: '*** مسترجع ***',
     openTabStatus: '*** مفتوحة — لم يتم الدفع بعد ***',
     thankYou: 'شكرًا لكم!',
-    poweredBy: 'مدعوم من Wassally',
+    poweredBy: 'مدعوم من Qahwa Hub',
     printReceipt: 'طباعة الفاتورة',
     loadFailed: 'فشل تحميل الفاتورة',
   },

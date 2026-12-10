@@ -22,10 +22,8 @@ export function AuthHero() {
       <div className="accent-glow bottom-[-15%] end-[-20%] h-72 w-72 opacity-[0.1]" />
 
       <div className="relative z-10 flex h-16 items-center gap-2.5 px-8">
-        <div className="accent-gradient flex h-9 w-9 items-center justify-center rounded-xl text-base font-extrabold text-white shadow-accent">
-          W
-        </div>
-        <span className="font-display text-lg font-bold tracking-tight text-white">Wassally</span>
+        <img src="/icon.svg" alt="Qahwa Hub" className="h-9 w-9 rounded-xl shadow-accent" />
+        <span className="font-display text-lg font-bold tracking-tight text-white">Qahwa Hub</span>
       </div>
 
       <div className="relative z-10 animate-fade-in-up px-8">

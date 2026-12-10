@@ -41,7 +41,7 @@ async function seedDemoCafe() {
 
   const tenant = await prisma.tenant.create({
     data: {
-      businessName: "Wassally Demo Cafe",
+      businessName: "Qahwa Hub Demo Cafe",
       currency: "EGP",
       phone: "+20 100 000 0000",
       address: "12 Talaat Harb St, Downtown, Cairo",

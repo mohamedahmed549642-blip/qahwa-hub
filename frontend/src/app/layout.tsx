@@ -14,9 +14,10 @@ const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500', '600'], variab
 const arabic = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-arabic', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Wassally — Business Management',
-  description: 'Point of sale, inventory and reports for cafes and shops',
+  title: 'Qahwa Hub — Cafe Management',
+  description: 'Point of sale, table service, inventory and reports for cafes',
   manifest: '/manifest.json',
+  icons: { icon: '/icon.svg' },
 };
 
 export const viewport: Viewport = {

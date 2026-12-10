@@ -1,8 +1,8 @@
 {
-  "name": "wassally-frontend",
+  "name": "qahwa-hub-frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "Wassally — multi-tenant business management SaaS (cafe MVP) frontend",
+  "description": "Qahwa Hub — multi-tenant cafe management SaaS (POS, table service, inventory) frontend",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

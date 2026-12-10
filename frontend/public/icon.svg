@@ -1,4 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#128C7E"/>
-  <text x="256" y="340" font-family="Arial, Helvetica, sans-serif" font-size="280" font-weight="bold" fill="#ffffff" text-anchor="middle">W</text>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0052FF"/>
+      <stop offset="1" stop-color="#4D7CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <!-- hub orbit ring + node -->
+  <circle cx="256" cy="272" r="168" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="14" stroke-linecap="round" stroke-dasharray="80 50"/>
+  <circle cx="397" cy="180" r="20" fill="#ffffff"/>
+  <!-- coffee cup -->
+  <path d="M156 252 H332 V290 A88 88 0 0 1 156 290 Z" fill="#ffffff"/>
+  <path d="M332 266 C 384 266 384 336 332 336" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+  <!-- saucer -->
+  <rect x="136" y="390" width="216" height="18" rx="9" fill="#ffffff" opacity="0.95"/>
+  <!-- steam -->
+  <path d="M212 216 C 200 200 224 188 212 170" stroke="#ffffff" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.9"/>
+  <path d="M256 208 C 244 192 268 180 256 158" stroke="#ffffff" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.9"/>
+  <path d="M300 216 C 288 200 312 188 300 170" stroke="#ffffff" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.9"/>
 </svg>
